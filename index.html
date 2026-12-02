@@ -81,6 +81,12 @@
                 </div>
 
                 <div class="field">
+                    <label for="initialVelocity">Initial vertical velocity (+ down, m/s)</label>
+                    <input id="initialVelocity" type="number" step="any" value="0" aria-label="Initial vertical velocity in meters per second; positive is downward">
+                    <div class="hint">Negative values launch the object upward.</div>
+                </div>
+
+                <div class="field">
                     <label for="speed">Simulation speed <output id="speedOut">1.0×</output></label>
                     <div class="range-control">
                         <input id="speed" type="range" min=".25" max="2" step=".25" value="1">
@@ -114,6 +120,7 @@
                     <div class="stagefoot">
                         <span id="motionText">Ready to run experiment.</span>
                         <span id="depthText">Object center: 0.00 m from surface</span>
+                        <span id="velocityText">Vertical velocity (+ down): 0 m/s</span>
                         <span id="timeText">Elapsed: 0.00 s</span>
                         <label class="round-toggle" title="Show readings with fewer decimal places">
                             <input id="roundReadoutsToggle" type="checkbox">
@@ -206,6 +213,7 @@
             <h3>Vertical motion</h3>
             <div class="equation">a = (Fᵦ − F<sub>g</sub> − F<sub>drag</sub>) ÷ m</div>
             <p>Positive velocity is downward. Drag acts opposite the object's direction of motion.</p>
+            <p>At equal densities, buoyancy balances weight only when the object is fully submerged. If released at the surface, it can continue moving downward while drag removes its entry momentum.</p>
         </div>
     </dialog>
 

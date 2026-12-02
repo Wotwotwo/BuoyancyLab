@@ -11,6 +11,7 @@
     const gx = graph.getContext('2d');
     const splashDuration = 1200;
     const highReDragCoefficient = 1.05;
+    const lowSpeedDragTransitionSpeed = 0.25;
     const tankCrossSectionArea = 0.36;
     const deepWaterStartDepth = 1.5;
     const maxDeepWaterFish = 8;
@@ -113,6 +114,12 @@
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
     const fmt = (x, n = 2) => Number(x).toLocaleString('en-US', { maximumFractionDigits: n });
     const impactFroude = speed => speed / Math.sqrt(gravity() * Math.cbrt(volume()));
+    function getSplashScale(z, size, impactSpeed) {
+        const waterWidth = tankRemoved() ? z.w : z.right - z.left - 6;
+        const maximumScale = Math.max(0.45, waterWidth / 92);
+        const froudeScale = Math.sqrt(1 + impactFroude(Math.abs(impactSpeed)));
+        return clamp(size / 52 * froudeScale, 0.45, maximumScale);
+    }
     const tankRemoved = () => $('removeTankToggle').checked;
 
     // ==================================================
@@ -183,7 +190,10 @@
             throw new RangeError('The object cross-section must fit inside the tank cross-section.');
         }
 
-        const fraction = clamp((y + z.obj - z.baseSurface) / partialDepth, 0, 1);
+        const fullSubmersionY = z.baseSurface - surfaceRise;
+        const fraction = y >= fullSubmersionY
+            ? 1
+            : clamp((y + z.obj - z.baseSurface) / partialDepth, 0, 1);
         return {
             fraction,
             surface: z.baseSurface - surfaceRise * fraction
@@ -247,7 +257,8 @@
         const projectedArea = side * side;
         const drag = current.fraction > 0
             ? 12 * fluidViscosity() * side * velocity
-                + 0.5 * highReDragCoefficient * rhoF() * projectedArea * velocity * Math.abs(velocity)
+                + 0.5 * highReDragCoefficient * rhoF() * projectedArea * velocity
+                    * Math.sqrt(velocity * velocity + lowSpeedDragTransitionSpeed * lowSpeedDragTransitionSpeed)
             : 0;
         const net = current.weight - current.buoyancy - drag;
         const floor = z.bottom - z.obj;
@@ -311,16 +322,25 @@
 
                 const after = getForcesAt(half.y, z);
                 const before = getForcesAt(initial.y, z);
-                if ($('dropToggle').checked && !simulation.splashPlayed
-                    && before.fraction === 0 && after.fraction > 0 && half.v > 0) {
+                if (!simulation.splashPlayed && before.fraction === 0 && after.fraction > 0) {
+                    const entryY = z.baseSurface - z.obj;
+                    const distanceToSurface = Math.max(0, (entryY - initial.y) / z.scale);
+                    const initialVelocity = initial.v / z.scale;
+                    const impactSpeed = Math.sqrt(
+                        Math.max(0, initialVelocity * initialVelocity + 2 * gravity() * distanceToSurface)
+                    );
+                    const behavior = fluidVisual();
+                    const splashScale = getSplashScale(z, z.obj, impactSpeed);
                     const objectCenterX = z.w / 2;
                     simulation.splash = {
                         x: objectCenterX,
                         y: after.surface,
                         size: z.obj,
-                        impactSpeed: half.v / z.scale,
+                        impactSpeed,
+                        scale: splashScale,
+                        duration: behavior.splashDuration * Math.max(1, Math.sqrt(splashScale)),
                         startedAt: performance.now(),
-                        behavior: fluidVisual()
+                        behavior
                     };
                     simulation.splashPlayed = true;
                 }
@@ -608,18 +628,8 @@
             : 1;
         const time = performance.now() / 1000;
         const surfaceBehavior = simulation.splash?.behavior || fluidVisual();
-        const impactScale = simulation.splash
-            ? impactFroude(simulation.splash.impactSpeed)
-            : 1;
-        const objectRelativeImpact = clamp(
-            Math.abs(simulation.splash?.impactSpeed || 0) / 2,
-            0.35,
-            1.8
-        );
-        const splashScale = simulation.splash
-            ? (simulation.splash.size / 52) * clamp(impactScale * 0.55 + objectRelativeImpact * 0.45, 0.45, 2.2)
-            : 1;
-        const splashDurationUsed = surfaceBehavior.splashDuration / 1000;
+        const splashScale = simulation.splash?.scale || 1;
+        const splashDurationUsed = (simulation.splash?.duration || surfaceBehavior.splashDuration) / 1000;
         const waveStrength = 3.2 * splashScale * surfaceBehavior.splashAmplitude
             * (1 - clamp(splashAge / splashDurationUsed, 0, 1));
         for (let x = waterLeft; x <= waterRight; x += 4) {
@@ -677,7 +687,7 @@
         ctx.textAlign = 'center';
         ctx.fillText('OBJECT', x + obj / 2, y + obj / 2 + 4);
 
-        drawSplash();
+        drawSplash(z);
 
         if ($('forcesToggle').checked) {
             const forceScale = clamp(68 / Math.max(c.buoyancy, c.weight, 1), 0.012, 0.7);
@@ -705,16 +715,13 @@
         if (!simulation.splash) return;
 
         const behavior = simulation.splash.behavior || fluidVisual();
-        const progress = (performance.now() - simulation.splash.startedAt) / behavior.splashDuration;
+        const progress = (performance.now() - simulation.splash.startedAt) / simulation.splash.duration;
         if (progress >= 1) {
             simulation.splash = null;
             return;
         }
 
-        const { x, y, size, impactSpeed } = simulation.splash;
-        const objectRelativeImpact = clamp(Math.abs(impactSpeed) / 2, 0.35, 1.8);
-        const splashScale = (size / 52)
-            * clamp(impactFroude(impactSpeed) * 0.55 + objectRelativeImpact * 0.45, 0.45, 2.2);
+        const { x, y, scale: splashScale } = simulation.splash;
         const fade = 1 - progress;
         ctx.save();
         ctx.strokeStyle = `rgba(255,255,255,${fade * 0.9})`;
@@ -817,6 +824,11 @@
         const density = rhoO();
         const fluid = rhoF();
         const depth = (simulation.y + z.obj / 2 - c.surface) / z.scale;
+        const velocity = simulation.v / z.scale;
+        const equilibriumFraction = density <= fluid ? clamp(density / fluid, 0, 1) : 1;
+        const nearBuoyantEquilibrium = density <= fluid
+            && Math.abs(c.fraction - equilibriumFraction) < 0.005
+            && Math.abs(velocity) < 0.01;
         const roundReadouts = $('roundReadoutsToggle')?.checked || false;
         const displayNumber = (value, precision) => fmt(value, roundReadouts ? 2 : precision);
         const floating = density < fluid;
@@ -829,11 +841,6 @@
         $('buoyancy').textContent = displayNumber(c.buoyancy, 2);
         $('weight').textContent = displayNumber(c.weight, 2);
         $('submerged').textContent = displayNumber(c.fraction * 100, 1) + '%';
-        const equilibriumFraction = density < fluid
-            ? clamp(density / fluid, 0, 1)
-            : density > fluid
-                ? 1
-                : 1;
         $('equilibriumFraction').textContent = density === fluid
             ? '100%'
             : displayNumber(equilibriumFraction * 100, 1) + '%';
@@ -867,6 +874,8 @@
 
         if (!tankRemoved() && simulation.y === z.bottom - z.obj && simulation.v === 0) {
             $('motionText').textContent = 'Object is resting on the tank bottom.';
+        } else if (nearBuoyantEquilibrium) {
+            $('motionText').textContent = 'Object has settled near buoyant equilibrium.';
         } else if (simulation.v === 0) {
             $('motionText').textContent = 'Object is at rest.';
         } else {
@@ -875,7 +884,6 @@
                 : 'Object moving upward.';
         }
 
-        const velocity = simulation.v / z.scale;
         const velocityDisplay = roundReadouts
             ? velocity === 0
                 ? '0.00'
