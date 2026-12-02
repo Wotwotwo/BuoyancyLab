@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="An interactive buoyancy and Archimedes' principle laboratory">
+    <title>BUOYANCY LAB</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div>
+            <div class="brand">BUOYANCY LAB</div>
+            <div class="tag">ARCHIMEDES' PRINCIPLE · INTERACTIVE PHYSICS LABORATORY</div>
+        </div>
+        <div class="tag">VERSION 2.0</div>
+    </header>
+
+    <main>
+        <section class="hero" aria-labelledby="page-title">
+            <h1 id="page-title">Explore floating, sinking &amp; buoyancy</h1>
+            <p>Change the object and its environment. Observe motion, forces and displaced fluid.</p>
+        </section>
+
+        <div class="grid">
+            <aside class="panel" aria-labelledby="setup-heading">
+                <h2 id="setup-heading">Experiment setup</h2>
+
+                <div class="field">
+                    <label for="preset">Object preset</label>
+                    <select id="preset">
+                        <option value="custom">Custom object</option>
+                        <option value="wood">Wood block</option>
+                        <option value="cork">Cork block</option>
+                        <option value="ice">Ice block</option>
+                        <option value="plastic">Plastic block</option>
+                        <option value="aluminum">Aluminum block</option>
+                        <option value="steel">Steel block</option>
+                        <option value="rubber">Rubber block</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="objname">Object label</label>
+                    <input id="objname" type="text" value="Custom object" maxlength="28">
+                </div>
+
+                <div class="field">
+                    <label for="mass">Mass <output id="massOut">2.00 kg</output></label>
+                    <div class="range-control">
+                        <input id="mass" type="range" min=".1" max="50" step=".01" value="2">
+                        <input id="massValue" class="numeric-input" type="number" min=".1" max="50" step=".01" value="2" aria-label="Mass in kilograms">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="volume">Volume <output id="volOut">0.0040 m³</output></label>
+                    <div class="range-control">
+                        <input id="volume" type="range" min=".001" max=".020" step=".0001" value=".004">
+                        <input id="volumeValue" class="numeric-input" type="number" min=".001" max=".020" step=".0001" value=".004" aria-label="Volume in cubic meters">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="fluid">Surrounding fluid</label>
+                    <select id="fluid">
+                        <option value="1000" data-color="freshwater" data-viscosity="0.001002">Freshwater · 1,000 kg/m³</option>
+                        <option value="1025" data-color="seawater" data-viscosity="0.00108">Seawater · 1,025 kg/m³</option>
+                        <option value="920" data-color="oil" data-viscosity="0.065">Vegetable oil · 920 kg/m³</option>
+                        <option value="1420" data-color="honey" data-viscosity="2">Honey · 1,420 kg/m³</option>
+                        <option value="13600" data-color="mercury" data-viscosity="0.001526">Mercury · 13,600 kg/m³</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="gravity">Gravity <output id="gravityOut">9.81 m/s²</output></label>
+                    <div class="range-control">
+                        <input id="gravity" type="range" min="1" max="20" step=".01" value="9.81">
+                        <input id="gravityValue" class="numeric-input" type="number" min="1" max="20" step=".01" value="9.81" aria-label="Gravity in meters per second squared">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="speed">Simulation speed <output id="speedOut">1.0×</output></label>
+                    <div class="range-control">
+                        <input id="speed" type="range" min=".25" max="2" step=".25" value="1">
+                        <input id="speedValue" class="numeric-input" type="number" min=".25" max="2" step=".25" value="1" aria-label="Simulation speed multiplier">
+                    </div>
+                </div>
+
+                <div class="btnrow">
+                    <button id="play" type="button" aria-label="Pause simulation">Ⅱ Pause</button>
+                    <button id="restart" type="button" class="secondary">↺ Restart</button>
+                    <button id="reset" type="button" class="ghost">Reset values</button>
+                </div>
+
+                <div class="checks">
+                    <label><input id="forcesToggle" type="checkbox" checked> Force arrows</label>
+                    <label><input id="labelsToggle" type="checkbox" checked> Labels</label>
+                    <label><input id="dropToggle" type="checkbox" checked> Drop from top</label>
+                    <label><input id="idleWavesToggle" type="checkbox" checked> Gentle idle waves</label>
+                    <label><input id="removeTankToggle" type="checkbox"> Remove tank &amp; limits</label>
+                </div>
+                <div class="hint">Uncheck “Drop from top” to place the object at the water surface instead. Remove the tank to explore open water and exceed the controls’ upper limits.</div>
+            </aside>
+
+            <section aria-label="Simulation results">
+                <div class="panel stage">
+                    <div class="stagehead">
+                        <strong>Live tank simulation</strong>
+                        <span id="status" class="pill">FLOATING</span>
+                    </div>
+                    <canvas id="tank" aria-label="Animated buoyancy tank simulation"></canvas>
+                    <div class="stagefoot">
+                        <span id="motionText">Ready to run experiment.</span>
+                        <span id="depthText">Object center: 0.00 m from surface</span>
+                        <span id="timeText">Elapsed: 0.00 s</span>
+                        <label class="round-toggle" title="Show readings with fewer decimal places">
+                            <input id="roundReadoutsToggle" type="checkbox">
+                            Short decimals
+                        </label>
+                    </div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric"><span>Object density</span><strong id="density">500</strong><small>kg/m³</small></div>
+                    <div class="metric"><span>Buoyant force</span><strong id="buoyancy">—</strong><small>N · upward</small></div>
+                    <div class="metric"><span>Object weight</span><strong id="weight">—</strong><small>N · downward</small></div>
+                    <div class="metric"><span>Submerged volume</span><strong id="submerged">—</strong><small>percentage of object</small></div>
+                    <div class="metric equilibrium"><span>Final submerged fraction</span><strong id="equilibriumFraction">—</strong><small id="equilibriumFractionNote">at equilibrium</small></div>
+                </div>
+            </section>
+        </div>
+
+        <div class="lower">
+            <section class="panel">
+                <h2>Force comparison</h2>
+                <div class="barline">
+                    <label><span>Buoyant force ↑</span><strong id="bVal">—</strong></label>
+                    <div class="track"><div id="bBar" class="fill up" style="width:0%"></div></div>
+                </div>
+                <div class="barline">
+                    <label><span>Weight ↓</span><strong id="wVal">—</strong></label>
+                    <div class="track"><div id="wBar" class="fill down" style="width:0%"></div></div>
+                </div>
+                <div class="equation" id="net">Net force = Fᵦ − Fg = — N</div>
+                <p class="copy" id="interpret">Force bars compare upward buoyancy with downward weight.</p>
+            </section>
+
+            <section class="panel">
+                <h2>
+                    <button id="physicsHelpButton" class="physics-help-trigger" type="button" aria-haspopup="dialog" aria-controls="physicsDialog">
+                        Physics explanation <span aria-hidden="true">ⓘ</span>
+                    </button>
+                </h2>
+                <p class="copy">Archimedes' Principle: an immersed object experiences an upward buoyant force equal to the weight of the fluid it displaces.</p>
+                <div class="equation">Fᵦ = ρ<sub>fluid</sub> × g × V<sub>displaced</sub></div>
+                <div class="equation">ρ<sub>object</sub> = m ÷ V</div>
+                <p class="copy" id="formulaDetail">For a floating object, displaced fluid volume adjusts until buoyancy balances weight.</p>
+            </section>
+
+            <section class="panel">
+                <h2>Experiment graph</h2>
+                <p class="copy">Buoyant force and weight over the latest simulation time.</p>
+                <canvas id="graph" class="chart" aria-label="Force history graph"></canvas>
+                <div class="hint">The two lines should meet when a floating object reaches equilibrium.</div>
+            </section>
+
+            <section class="panel">
+                <h2>Experiment history</h2>
+                <p class="copy">Save a snapshot of the current setup and calculated equilibrium prediction.</p>
+                <div class="btnrow">
+                    <button id="save" type="button">＋ Save result</button>
+                    <button id="clearHistory" type="button" class="secondary">Clear history</button>
+                </div>
+                <div id="history" class="empty">No saved experiments yet.</div>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="physicsDialog" class="physics-dialog" aria-labelledby="physicsDialogTitle">
+        <div class="physics-dialog-header">
+            <div>
+                <p class="physics-dialog-kicker">FORMULA GUIDE</p>
+                <h2 id="physicsDialogTitle">Physics formulas</h2>
+            </div>
+            <button id="closePhysicsDialog" class="physics-dialog-close" type="button" aria-label="Close formula guide">×</button>
+        </div>
+        <div class="physics-dialog-body">
+            <h3>Object density</h3>
+            <div class="equation">ρ<sub>object</sub> = m ÷ V</div>
+            <p><strong>m</strong> is mass in kilograms and <strong>V</strong> is volume in cubic metres. Density is measured in kg/m³.</p>
+
+            <h3>Buoyant force</h3>
+            <div class="equation">Fᵦ = ρ<sub>fluid</sub> × g × V<sub>displaced</sub></div>
+            <p><strong>ρ<sub>fluid</sub></strong> is fluid density, <strong>g</strong> is gravity, and <strong>V<sub>displaced</sub></strong> is the volume of fluid displaced.</p>
+
+            <h3>Weight</h3>
+            <div class="equation">F<sub>g</sub> = m × g</div>
+            <p>Weight is the object's mass multiplied by gravitational acceleration.</p>
+
+            <h3>Submerged fraction</h3>
+            <div class="equation">At equilibrium: V<sub>displaced</sub> ÷ V = ρ<sub>object</sub> ÷ ρ<sub>fluid</sub></div>
+            <p>This fraction applies to a floating object before it reaches the fluid surface or tank bottom.</p>
+
+            <h3>Vertical motion</h3>
+            <div class="equation">a = (Fᵦ − F<sub>g</sub> − F<sub>drag</sub>) ÷ m</div>
+            <p>Positive velocity is downward. Drag acts opposite the object's direction of motion.</p>
+        </div>
+    </dialog>
+
+    <footer>
+        Educational model assumptions: rigid object, uniform incompressible fluid, constant gravity,
+        fixed tank cross-section and simplified drag. The dynamic model is intended for learning,
+        not engineering design. Density values vary with temperature and composition.
+    </footer>
+
+    <noscript>This lab requires JavaScript for the simulation and controls.</noscript>
+    <script src="script.js"></script>
+</body>
+</html>
